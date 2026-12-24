@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WanderQuest 貓空雙語實境解謎</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* World: the game's own map of Maokong, on the team's warm white paper. Each station lights up as its real passport stamp.
+   Pine green ink from the game; bright logo orange and leaf green for what must read on a weak projector. */
+:root{
+  --paper:#FAF8F2; --paper2:#F1EDE1; --ink:#16392F; --muted:#3F5A50; --line:#C9CFC3;
+  --accent:#F08A00; --leaf:#3FA535; --warn:#D9452B; --gold:#F6C453;
+  --text:"Noto Sans TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --bd-paper:var(--paper); --bd-ink:var(--ink); --bd-accent:var(--accent); --bd-viewport:#0E1A16;
+}
+body{font-family:var(--text)}
+.still *{transition:none!important}
+
+/* ---------- photos ---------- */
+.photo{width:1920px;height:1080px;background-size:cover;background-position:center}
+#misty{background-image:url(img/misty.jpg)}
+#pickers{background-image:url(img/pickers.jpg)}
+.photo::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,24,18,.78) 0%,rgba(8,24,18,.45) 55%,rgba(8,24,18,.15) 100%)}
+#misty::after{background:rgba(8,24,18,.42)}
+#logo{width:190px;height:132px;background:url(img/logo.webp) center/contain no-repeat}
+
+/* ---------- the map (protagonist) ---------- */
+#map{width:1000px;height:760px}
+#map svg{position:absolute;left:0;top:0;overflow:visible;transition:opacity .8s ease}
+#map .route{fill:none;stroke:#B9C4B5;stroke-width:6;stroke-dasharray:2 14;stroke-linecap:round}
+#map .route-on{fill:none;stroke:var(--leaf);stroke-width:9;stroke-linecap:round;transition:stroke-dashoffset 2.8s cubic-bezier(.45,0,.3,1) .2s}
+#map.bars svg{opacity:0}
+.layer{position:absolute;left:0;top:0;width:1000px;height:760px}
+
+.node{width:34px;height:34px;box-sizing:border-box;border-radius:50%;background:#fff;border:5px solid #AEB9AB}
+.node .st{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:#fff center/92% no-repeat;
+  opacity:0;transform:scale(.3) rotate(-20deg);transition:opacity .35s ease,transform .45s cubic-bezier(.2,.7,.2,1)}
+.node b{position:absolute;white-space:nowrap;font:700 22px/1 var(--text);color:var(--muted);top:50px;left:50%;transform:translateX(-50%);transition:opacity .5s ease}
+.node.l b{left:auto;right:54px;top:4px;transform:none}
+.node.r b{left:54px;top:4px;transform:none}
+.node i{position:absolute;left:50%;top:-44px;transform:translateX(-50%);font:900 26px/1 var(--text);font-style:normal;color:var(--ink);opacity:0;transition:opacity .5s ease}
+.node.on .st,.node.start .st,.node.warn .st{opacity:1;transform:none}
+.node.on b,.node.start b{color:var(--ink)}
+.node.start .st{box-shadow:0 0 0 8px rgba(240,138,0,.45)}
+.node.warn .st{box-shadow:0 0 0 12px rgba(217,69,43,.55)}
+.node.warn b{color:var(--warn);font-size:26px}
+.node.bar{border-radius:8px;border:0;background:#AFC5A9}
+.node.bar .st{opacity:0!important}
+.node.bar.hot{background:var(--warn)}
+.node.bar.first{background:#8FA68A}
+.node.bar b{writing-mode:vertical-rl;left:50%;right:auto;top:auto;bottom:-14px;transform:translate(-50%,100%);font-size:22px;letter-spacing:.06em;color:var(--ink)}
+.node.bar i{opacity:1}
+.node.bar.hot i{color:var(--warn);font-size:34px;top:-52px}
+.node.bar.hot b{color:var(--warn)}
+
+.pl{width:30px;height:46px;color:var(--accent)}
+.pl::before{content:"";position:absolute;left:7px;top:0;width:16px;height:16px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px #fff}
+.pl::after{content:"";position:absolute;left:2px;top:19px;width:26px;height:27px;border-radius:13px 13px 6px 6px;background:currentColor;box-shadow:0 0 0 3px #fff}
+.pl.inv{color:#2F7FC1}
+#amoS{width:74px;height:105px;background:url(img/amo.webp) center/contain no-repeat}
+.node.pz{background:var(--warn);border-color:#fff;box-shadow:0 0 0 4px rgba(217,69,43,.25)}
+.node.pz b{color:var(--ink)}
+.node .ph{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;background:#fff center/cover no-repeat;opacity:0;transform:scale(.3);transition:opacity .35s ease,transform .45s cubic-bezier(.2,.7,.2,1);box-shadow:0 0 0 7px var(--shop,#888)}
+.node.shop{border-color:var(--shop,#888);background:var(--shop,#888)}
+.node.shop .ph{opacity:1;transform:none}
+.node.shop b{color:var(--ink);font-size:26px;font-weight:900}
+.node.shop.r b{left:72px}.node.shop.l b{right:72px}.node.shop:not(.l):not(.r) b{top:72px}
+.val{width:300px;height:300px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(240,138,0,.12)}
+.val b{font:900 60px/1 var(--text);color:var(--ink)}
+.val small{font:500 26px/1.4 var(--text);color:var(--muted);margin-top:16px;padding:0 30px}
+.shops{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.shops div{background:var(--paper2);border-radius:18px;padding:28px;border-top:10px solid var(--shop)}
+.shops b{display:block;font:900 38px/1.2 var(--text);color:var(--ink)}
+.shops em{display:block;font-style:normal;font:700 26px/1.3 var(--text);color:var(--accent);margin-top:12px}
+.shops span{display:block;font:500 27px/1.5 var(--text);color:var(--muted);margin-top:12px}
+
+#amo{width:250px;height:353px;background:url(img/amo.webp) center/contain no-repeat}
+
+/* ---------- phone with real screens ---------- */
+#phone{z-index:20;width:420px;height:900px;box-sizing:border-box;border:12px solid var(--ink);border-radius:56px;background:var(--ink);overflow:hidden;box-shadow:0 30px 60px rgba(22,57,47,.28)}
+.scr{width:396px;height:857px;background-size:cover;background-position:top center;clip-path:inset(0 0 0 100%)}
+.scr.in{clip-path:inset(0 0 0 0)}
+.decoy{width:190px;height:190px;border-radius:14px;background-size:cover;border:5px solid var(--warn);box-shadow:0 14px 30px rgba(0,0,0,.2)}
+#d0{background-image:url(img/decoy0.webp)} #d1{background-image:url(img/decoy1.webp)}
+
+/* ---------- puzzle wall ---------- */
+.wc{width:212px;height:458px;border-radius:22px;background:#fff top center/cover;overflow:hidden}
+.wc b{position:absolute;left:0;right:0;bottom:0;padding:12px 0 14px;text-align:center;font:900 28px/1 var(--text);color:#fff;background:var(--ink)}
+
+/* ---------- small actors ---------- */
+.lamp{width:58px;height:58px;border-radius:50%;background:#D5DACF}
+.lamp.ok{background:var(--leaf);box-shadow:0 0 0 10px rgba(63,165,53,.22)}
+.lamp.miss{background:var(--warn);box-shadow:0 0 0 10px rgba(217,69,43,.22)}
+.lamp.part{background:var(--gold);box-shadow:0 0 0 10px rgba(246,196,83,.3)}
+.resp{width:76px;height:76px;border-radius:50%;background:var(--leaf);border:5px solid #fff;box-sizing:border-box;box-shadow:0 3px 10px rgba(0,0,0,.15)}
+.resp.low{background:var(--accent)}
+.cr{width:30px;height:30px;border-radius:50%;box-sizing:border-box;border:3px solid #BCC6B8;background:transparent}
+.cr.paid{background:var(--accent);border-color:var(--accent)}
+
+/* ---------- type ---------- */
+.chap{font:900 26px/1 var(--text);letter-spacing:.12em;color:var(--accent)}
+.chap.dark{color:var(--gold)}
+.h1{font:900 84px/1.16 var(--text);color:var(--ink)}
+.h1.light{color:#fff}
+.call em,.body em{font-style:normal;color:var(--accent)}
+.body{font:500 36px/1.55 var(--text);color:var(--muted)}
+.body.light{color:#E9EFE9}
+.title{font:900 150px/1 var(--text);color:#fff;letter-spacing:.01em}
+.sub{font:900 76px/1.15 var(--text);color:#fff}
+.names{font:500 28px/1.7 var(--text);color:#E3EAE4;letter-spacing:.04em}
+.chips{display:flex;gap:18px;flex-wrap:wrap}
+.chips span{font:700 32px/1 var(--text);color:var(--ink);background:var(--gold);padding:16px 24px;border-radius:40px}
+.call{font:900 46px/1.3 var(--text);color:var(--ink)}
+.call small{display:block;font:500 30px/1.5 var(--text);color:var(--muted);margin-top:14px}
+.num{font:900 200px/1 var(--text);color:var(--accent);letter-spacing:-.02em}
+.num.green{color:var(--leaf)}
+.unit{font:700 40px/1.3 var(--text);color:var(--ink);margin-top:34px}
+.kpi{display:grid;grid-template-columns:330px 380px 1fr;align-items:baseline;font:700 36px/1.2 var(--text);color:var(--ink)}
+.kpi .v{font:900 58px/1}
+.kpi .v.ok{color:var(--leaf)} .kpi .v.miss{color:var(--warn)} .kpi .v.part{color:#C98A00}
+.kpi .g{font:500 30px/1.2 var(--text);color:var(--muted)}
+.quote{font:700 44px/1.45 var(--text);color:var(--ink);border-left:10px solid var(--accent);padding-left:34px}
+.quote small{display:block;font:500 28px/1.4 var(--text);color:var(--muted);margin-top:10px}
+.axis{font:700 32px/1.2 var(--text);color:var(--ink);text-align:center}
+.tag{font:900 34px/1.2 var(--text);color:var(--accent)}
+.fix{font:900 48px/1.25 var(--text);color:var(--ink);display:flex;gap:26px;align-items:baseline}
+.fix span{font:900 56px/1 var(--text);color:var(--accent);min-width:54px}
+.fix small{font:500 30px/1.3 var(--text);color:var(--muted)}
+.note{font:500 26px/1.4 var(--text);color:var(--muted)}
+.cap{font:700 28px/1.3 var(--text);color:var(--warn);text-align:center}
+/* phone screens: k0..k3 = how far the click-through has gone */
+.seq{width:396px;height:857px}
+.seq .f{position:absolute;inset:0;background:#fff top center/cover no-repeat;opacity:0;transition:opacity .45s ease}
+.seq .f:nth-child(1),.seq.k1 .f:nth-child(-n+2),.seq.k2 .f:nth-child(-n+3),.seq.k3 .f{opacity:1}
+.stp{font:700 34px/1.3 var(--text);color:var(--ink);padding:14px 22px;border-radius:14px;background:var(--paper2);transition:background-color .4s ease}
+.stp i{font-style:normal;color:var(--accent);font-weight:900;margin-right:14px}
+.bd-tx.now .stp{background:#FBDDB0}
+.col{border-top:6px solid var(--leaf);padding-top:30px}
+.col b{display:block;font:900 30px/1 var(--text);color:var(--accent)}
+.col span{display:block;font:900 38px/1.3 var(--text);color:var(--ink);margin-top:16px}
+.col small{display:block;font:500 28px/1.45 var(--text);color:var(--muted);margin-top:10px}
+#map.mini .node:not(.warn) b{opacity:0}
+.resp.mid{background:#AFC5A9}
+.phc{width:400px;height:533px;border-radius:18px;background:#ddd center/cover}
+.phc.sm{width:330px;height:440px}
+.tagc{font:900 30px/1 var(--text);color:#fff;background:var(--ink);padding:10px 18px;border-radius:10px;display:inline-block}
+.ph{width:330px;height:440px;border-radius:18px;background:#ddd center/cover}
+.ub{width:400px;height:150px;border-radius:12px;background:#AFC5A9}
+.ub{border-radius:0}.ub.cost{background:#6F9468}.ub.hot{background:var(--accent)}
+.pb{width:220px;height:200px;border-radius:12px 12px 0 0;background:#AFC5A9}
+.pb.on{background:var(--leaf)}
+.steps{display:flex;align-items:flex-start;gap:0}
+.steps .s{width:300px;text-align:center}
+.steps .s b{display:block;font:900 110px/1 var(--text);color:var(--ink)}
+.steps .s b.o{color:var(--accent)}
+.steps .s span{display:block;font:700 30px/1.35 var(--text);color:var(--ink);margin-top:14px}
+.steps .s small{display:block;font:500 24px/1.35 var(--text);color:var(--muted);margin-top:6px}
+.steps .a{width:120px;text-align:center;font:900 30px/1 var(--text);color:var(--leaf);padding-top:30px}
+.steps .a i{display:block;font-style:normal;font-size:48px;color:#AFC5A9;margin-top:8px}
+.flow{display:flex;gap:14px;align-items:stretch}
+.flow div{flex:1;background:var(--paper2);border-radius:16px;padding:26px 22px}
+.flow b{display:block;font:900 26px/1 var(--text);color:var(--accent)}
+.flow span{display:block;font:900 36px/1.25 var(--text);color:var(--ink);margin-top:14px}
+.flow small{display:block;font:500 26px/1.4 var(--text);color:var(--muted);margin-top:10px}
+.team{display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
+.team b{display:block;font:900 30px/1 var(--text);color:var(--accent)}
+.team span{display:block;font:900 44px/1.3 var(--text);color:var(--ink);margin-top:18px}
+.team small{display:block;font:500 28px/1.45 var(--text);color:var(--muted);margin-top:14px}
+.big{font:900 64px/1.1 var(--text);color:var(--ink)}
+.big em{font-style:normal;color:var(--accent)}
+.lbl{font:700 30px/1.3 var(--text);color:var(--ink);text-align:center}
+.lbl b{display:block;font:900 52px/1.1 var(--text);color:var(--ink)}
+.lbl.o b{color:var(--accent)}
+.lbl small{display:block;font:500 26px/1.35 var(--text);color:var(--muted);margin-top:4px}
+.tl{display:grid;grid-template-columns:repeat(4,1fr);gap:34px;border-top:6px solid var(--leaf);padding-top:30px}
+.tl b{display:block;font:900 30px/1 var(--text);color:var(--accent)}
+.tl span{display:block;font:900 36px/1.3 var(--text);color:var(--ink);margin-top:14px}
+.tl small{display:block;font:500 26px/1.45 var(--text);color:var(--muted);margin-top:10px}
+.quote.big2{font-size:56px}
+
+/* ---------- v3: 12/6 photos, cards ---------- */
+.im-walk{background-image:url(img/day_walk.jpg)}.im-kiln{background-image:url(img/day_kiln.jpg)}.im-dou{background-image:url(img/day_douhua.jpg)}.im-tea{background-image:url(img/day_tea.jpg)}.im-view{background-image:url(img/day_view.jpg)}.im-house{background-image:url(img/day_house.jpg)}.im-trail{background-image:url(img/day_trail.jpg)}.im-jig{background-image:url(img/s_jig.jpg)}
+#dayWalk::after{background:linear-gradient(90deg,rgba(8,24,18,.82) 0%,rgba(8,24,18,.5) 45%,rgba(8,24,18,.05) 80%)}
+.pic{width:580px;height:387px;border-radius:18px;background-color:#ddd;background-size:cover;background-position:center}
+.qr{width:230px;height:230px;border-radius:14px;background:#fff center/100% no-repeat}
+#qrGame{background-image:url(img/qr_game.png)}#qrIg{background-image:url(img/qr_ig.png)}
+.qrl{font:700 28px/1.35 var(--text);text-align:center;color:var(--ink)}.qrl.light{color:#fff}.qrl small{display:block;font:500 24px/1.4 var(--text)}
+.side{background:#FAF8F2;border-radius:20px;padding:34px 40px 36px}
+.side h3{margin:0 0 18px;font:900 46px/1.2 var(--text);color:var(--ink)}
+.side ul{margin:0;padding:0;list-style:none}.side li{position:relative;padding:11px 0 11px 38px;font:500 33px/1.4 var(--text);color:var(--ink)}
+.side li::before{content:"";position:absolute;left:4px;top:27px;width:15px;height:15px;border-radius:50%;background:var(--accent)}
+.kc.near{border-color:var(--accent)}.kc.near u,.kc.near strong{color:#B86200}
+.gain{background:var(--gold);border-radius:20px;padding:24px 40px;font:900 38px/1.35 var(--text);color:var(--ink)}
+.valc{width:390px}.valc i{display:block;height:470px;border-radius:18px;background-size:cover;background-position:center}
+.valc b{display:block;font:900 56px/1 var(--text);color:var(--ink);margin-top:28px}.valc small{display:block;font:500 29px/1.45 var(--text);color:var(--muted);margin-top:12px}
+.kc{height:420px;box-sizing:border-box;border-radius:18px;background:var(--paper2);padding:30px 26px;border-top:12px solid var(--leaf)}
+.kc.miss{border-color:var(--warn)}
+.kc u{text-decoration:none;font:900 28px/1 var(--text);color:#2E7F27}.kc.miss u{color:var(--warn)}
+.kc b{display:block;font:900 36px/1.2 var(--text);color:var(--ink);margin-top:22px}
+.kc strong{display:block;font:900 76px/1.1 var(--text);color:#2E7F27;margin:24px 0 16px;white-space:nowrap}.kc.miss strong{color:var(--warn)}
+.kc strong s{text-decoration:none;font-size:36px}
+.kc small{display:block;font:500 28px/1.5 var(--text);color:var(--muted)}
+.row{display:grid;grid-template-columns:190px 1fr;align-items:baseline;border-top:3px solid var(--line);padding-top:20px}
+.row b{font:900 30px/1.3 var(--text);color:#C26F00}.row span{font:900 38px/1.35 var(--text);color:var(--ink)}
+.row small{display:block;font:500 29px/1.45 var(--text);color:var(--muted);margin-top:4px}
+.pr{display:grid;grid-template-columns:270px 260px 1fr;align-items:center;height:92px;font:700 36px/1 var(--text);color:var(--ink);border-top:3px solid var(--line)}
+.pr .who{display:flex;gap:16px}.pr .who i{position:relative;width:38px;height:56px;color:var(--accent)}
+.pr .who i::before{content:"";position:absolute;left:9px;top:0;width:20px;height:20px;border-radius:50%;background:currentColor}
+.pr .who i::after{content:"";position:absolute;left:2px;top:24px;width:34px;height:32px;border-radius:16px 16px 7px 7px;background:currentColor}
+.pr.ok .who i{color:#7FA37A}.pr em{font-style:normal;color:#C26F00}
+.eq{font:900 62px/1.2 var(--text);color:var(--ink);white-space:nowrap}.eq em{font-style:normal;color:var(--accent)}.eq small{font:700 28px/1 var(--text);color:var(--muted)}
+.eqh{font:700 34px/1.3 var(--text);color:var(--muted);margin-bottom:12px}
+.cost{height:150px;background:#8FB089}.cost.c1{background:#A9C2A3}.cost.c2{background:#6F9468}.cost.left{background:#DDE3D6}.cost.hot{background:var(--accent)}
+.foot{font:700 27px/1.4 var(--text);color:var(--ink);text-align:center}
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+  <div id="world">
+    <div id="misty" class="photo" data-cast="misty" data-x="960" data-y="540"></div>
+    <div id="pickers" class="photo" data-cast="pickers" data-x="960" data-y="540"></div>
+    <div id="dayWalk" class="photo im-walk" data-cast="dayWalk" data-x="960" data-y="540"></div>
+    <div id="logo" data-cast="logo" data-x="235" data-y="150"></div>
+
+    <div id="map" data-cast="map" data-protagonist data-x="1240" data-y="560">
+      <svg width="1000" height="760" viewBox="0 0 1000 760"><path class="route" id="route"/><path class="route-on" id="routeOn"/></svg>
+      <div class="layer" data-group="node"></div>
+      <div class="layer" data-group="pl"></div>
+      <div id="amoS" data-cast="amoS" data-x="180" data-y="600"></div>
+    </div>
+
+    <div data-group="wc" data-lint-allow="frame-crossing"></div>
+
+    <div id="phone" data-cast="phone" data-x="1060" data-y="560">
+      <div class="scr" data-cast="sOpen" data-x="198" data-y="438" style="background-image:url(img/s_open.jpg)"></div>
+      <div class="scr" data-cast="sJig" data-x="198" data-y="438" style="background-image:url(img/s_jig.jpg)"></div>
+      <div class="scr seq n4" data-cast="qKiln" data-x="198" data-y="438"><div class="f" style="background-image:url(img/q_kiln0.jpg)"></div><div class="f" style="background-image:url(img/q_kiln1.jpg)"></div><div class="f" style="background-image:url(img/q_kiln2.jpg)"></div><div class="f" style="background-image:url(img/q_kiln3.jpg)"></div></div>
+      <div class="scr seq n3" data-cast="qDouhua" data-x="198" data-y="438"><div class="f" style="background-image:url(img/q_douhua0.jpg)"></div><div class="f" style="background-image:url(img/q_douhua1.jpg)"></div><div class="f" style="background-image:url(img/q_douhua2.jpg)"></div></div>
+      <div class="scr seq n3" data-cast="qTemple" data-x="198" data-y="438"><div class="f" style="background-image:url(img/q_temple0.jpg)"></div><div class="f" style="background-image:url(img/q_temple1.jpg)"></div><div class="f" style="background-image:url(img/q_temple2.jpg)"></div></div>
+      <div class="scr seq n2" data-cast="qChenxi" data-x="198" data-y="438"><div class="f" style="background-image:url(img/q_chenxi0.jpg)"></div><div class="f" style="background-image:url(img/q_chenxi1.jpg)"></div></div>
+      <div class="scr" data-cast="sLupA" data-x="198" data-y="438" style="background-image:url(img/s_lupA.jpg)"></div>
+    </div>
+    <div id="d0" class="decoy" data-cast="d0" data-x="1470" data-y="760"></div>
+    <div id="d1" class="decoy" data-cast="d1" data-x="1700" data-y="760"></div>
+
+    <div id="amo" data-cast="amo" data-x="560" data-y="800"></div>
+    <div class="ph" id="ph1" data-cast="ph1" data-x="900" data-y="560" style="background-image:url(img/ph_passport.jpg)"></div>
+    <div class="ph" id="ph2" data-cast="ph2" data-x="1250" data-y="560" style="background-image:url(img/ph_douhua.jpg)"></div>
+    <div class="ph" id="ph3" data-cast="ph3" data-x="1600" data-y="560" style="background-image:url(img/ph_tea.jpg)"></div>
+    <div class="phc" id="phT" data-cast="phT" data-x="1590" data-y="600" style="background-image:url(img/ph_temple.jpg)"></div>
+    <div class="phc" id="phD" data-cast="phD" data-x="1590" data-y="600" style="background-image:url(img/ph_douhua.jpg)"></div>
+    <div class="phc" id="phC" data-cast="phC" data-x="1590" data-y="600" style="background-image:url(img/ph_tea.jpg)"></div>
+    <div class="phc" id="phG" data-cast="phG" data-x="960" data-y="600" style="background-image:url(img/q_grass0.jpg);background-position:top center"></div>
+    <div class="ph" id="ph4" data-cast="ph4" data-x="1560" data-y="560" style="background-image:url(img/ph_sign.jpg)"></div>
+    <div class="ub" id="u160" data-cast="u160" data-x="560" data-y="560"></div>
+    <div class="ub" id="u290" data-cast="u290" data-x="1100" data-y="560"></div>
+    <div class="pic im-kiln" data-cast="pKiln" data-x="1595" data-y="480"></div>
+    <div class="pic im-dou" data-cast="pDou" data-x="1595" data-y="480"></div>
+    <div class="pic im-tea" data-cast="pTea" data-x="1595" data-y="480"></div>
+    <div class="pic im-view" data-cast="pView" data-x="1595" data-y="480"></div>
+    <div class="qr" id="qrGame" data-cast="qrGame" data-x="1420" data-y="470"></div>
+    <div class="qr" id="qrIg" data-cast="qrIg" data-x="1700" data-y="470"></div>
+    <div data-group="cost"></div>
+    <div data-group="pb"></div>
+    <div data-group="lamp"></div>
+    <div data-group="val"></div>
+    <div data-group="resp"></div>
+    <div data-group="crowd"></div>
+  </div>
+</div></div>
+
+<script src="beatdeck-stage.js"></script>
+<script>
+const { spawn, lines, count } = Beatdeck;
+
+/* ---------- real data ---------- */
+// The 13 stations of the 12/6 route, in order; stamp files are the game's own passport stamps.
+const ST = ['貓空站','相思炭窯','山上豆花','牛車','明鏡池','魯冰花','正欉鐵觀音','轉轉穀倉','晃腳亭','老樟的厝','樟山寺','蘭姐草仔粿','晨曦茶坊'];
+const STAMP = ['station','kiln','douhua','cart','pond','lupine','teatree','granary','pavilion','house','temple','grasscake','chenxi'];
+// 3 partner shops (k → colour, photo); the other 10 stations are puzzles.
+const SHOP = { 2: ['#C9853A', 'img/ph_douhua.jpg'], 11: ['#3E8E4E', 'img/st_grasscake.webp'], 12: ['#2C7DA0', 'img/ph_tea.jpg'] };
+const isShop = (k) => SHOP[k] !== undefined;
+const P = [[110,650],[255,575],[180,445],[320,330],[470,395],[560,530],[705,600],[835,505],[770,370],[640,262],[715,140],[862,205],[935,80]];
+const SIDE = ['b','r','l','l','r','r','b','r','r','l','l','r','l'];
+const WALL = [['拼圖',0],['守火',1],['數輪胎',3],['引水',4],['翻牌',5],['茶樣分類',6],['穀倉問答',7],['音律',8],['製茶排序',9],['101 合照',10]];
+const PLAN = [225, 450, 900];
+// The 6 participants: 4 registered and paid, 2 invited (social-media reach).
+const PAID = [true, true, true, true, false, false];
+
+const nodeHost = document.querySelector('[data-group="node"]');
+ST.forEach((name, k) => {
+  const el = document.createElement('div');
+  el.className = 'node' + (SIDE[k] === 'b' ? '' : ' ' + SIDE[k]);
+  const sh = SHOP[k];
+  if (sh) el.style.setProperty('--shop', sh[0]);
+  el.innerHTML = `<span class="st" style="background-image:url(img/st_${STAMP[k]}.webp)"></span>${sh ? `<span class="ph" style="background-image:url(${sh[1]})"></span>` : ''}<b>${name}</b>`;
+  nodeHost.appendChild(el);
+});
+const wcHost = document.querySelector('[data-group="wc"]');
+WALL.forEach(([name], i) => {
+  const el = document.createElement('div');
+  el.className = 'wc'; el.style.backgroundImage = `url(img/w${i}.jpg)`; el.innerHTML = `<b>${name}</b>`;
+  wcHost.appendChild(el);
+});
+const valHost = document.querySelector('[data-group="val"]');
+[['解謎', '10 道機關<br>線索在現場'], ['文化', '茶、炭窯<br>樟山寺的故事'], ['互動', '店家兌換券<br>和居民對話'], ['社交', '國際生和台灣<br>學生一起走']].forEach(([a, b]) => {
+  const el = document.createElement('div'); el.className = 'val'; el.innerHTML = `<b>${a}</b><small>${b}</small>`; valHost.appendChild(el);
+});
+spawn('[data-group="pl"]', 6, 'pl');
+spawn('[data-group="lamp"]', 4, 'lamp');
+spawn('[data-group="resp"]', 5, 'resp');
+spawn('[data-group="crowd"]', 225, 'cr');
+spawn('[data-group="pb"]', 3, 'pb');
+spawn('[data-group="cost"]', 4, 'cost');
+
+(function drawRoute(){
+  let d = `M${P[0][0]},${P[0][1]}`;
+  for (let i = 0; i < P.length - 1; i++) {
+    const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2;
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${p2[0]},${p2[1]}`;
+  }
+  const a = document.getElementById('route'), b = document.getElementById('routeOn');
+  a.setAttribute('d', d); b.setAttribute('d', d);
+  const L = b.getTotalLength();
+  b.style.strokeDasharray = L; b.style.strokeDashoffset = L;
+  const css = document.createElement('style');
+  css.textContent = `#map.lit .route-on{stroke-dashoffset:0!important}`;
+  document.head.appendChild(css);
+})();
+
+/* ---------- layouts ---------- */
+const MAP_BIG = { x: 1240, y: 560, s: 1 };
+const MAP_SIDE = { x: 410, y: 790, s: 0.5 };
+const MAP_SMALL = { x: 1560, y: 600, s: 0.5 };
+const node = (k, cls = '', extra = {}) => ({ x: P[k][0], y: P[k][1], w: null, h: null, cls, ...extra });
+const allNodes = (cls) => (k) => node(k, typeof cls === 'function' ? cls(k) : cls);
+const plain = allNodes('');
+const legend = allNodes((k) => (isShop(k) ? 'shop' : 'pz'));
+const lit = allNodes((k) => (isShop(k) ? 'shop on' : 'on'));
+const onStage = (m, k) => ({ x: m.x + (P[k][0] - 500) * m.s, y: m.y + (P[k][1] - 380) * m.s });
+const plAt = (i, k) => (k === 0 ? { x: P[0][0] + 74 + (i % 3) * 36, y: P[0][1] + 24 + Math.floor(i / 3) * 52 } : { x: P[k][0] + 78 + (i % 3) * 36, y: P[k][1] - 64 + Math.floor(i / 3) * 52 });
+const plCls = (i) => (PAID[i] ? '' : 'inv');
+const amoAt = (k) => (k === 0 ? { x: 40, y: 580 } : { x: P[k][0], y: P[k][1] - 112 });
+const wallAt = (i) => ({ x: 790 + (i % 5) * 248, y: 310 + Math.floor(i / 5) * 500 });
+const UX = 260, UW = 1100, UY = 560;
+const uw = (v) => (v / 450) * UW;
+const PB_BASE = 900, PB_PX = 0.62, PB_X = [1000, 1290, 1580];
+
+/* ---------- text helpers ---------- */
+const chap = (label, dark) => ({ k: 'chap', at: 'left:140px;top:92px', html: `<div class="chap${dark ? ' dark' : ''}">${label}</div>` });
+const head = (k, list, top = 150, light = false, width = 820) => ({ k, at: `left:140px;top:${top}px;width:${width}px`, html: `<div class="h1${light ? ' light' : ''}" data-expected-lines="${list.length}">${lines(list)}</div>` });
+const body = (k, html, top, light = false, width = 760, d = 250) => ({ k, at: `left:140px;top:${top}px;width:${width}px`, html: `<div class="body${light ? ' light' : ''}">${html}</div>`, d });
+const call = (k, html, top = 380, d = 250) => ({ k, at: `left:1340px;top:${top}px;width:470px`, html: `<div class="call">${html}</div>`, d });
+
+const CH = ['01 · 認識 WanderQuest', '02 · 12/6 當天', '03 · 遇到的問題', '04 · 驗證假設', '05 · 數據與財務', '06 · 未來展望'];
+const PHONE = { x: 1060, y: 560 };
+
+// The 6 players and Amo walk the route, station by station.
+function walk({ actor, isStill }) {
+  if (isStill) return;
+  const path = (f, end) => { const fr = []; for (let j = 0; j <= 12; j++) { const p = f(j); fr.push({ translate: `${p.x - end.x}px ${p.y - end.y}px` }); } return fr; };
+  const a = actor('amoS');
+  if (a) a.animate(path(amoAt, amoAt(12)), { duration: 3400, delay: 150, easing: 'cubic-bezier(.45,0,.3,1)', fill: 'backwards' });
+  for (let i = 0; i < 6; i++) {
+    const el = actor(`pl.${i}`); if (!el) continue;
+    el.animate(path((j) => plAt(i, j), plAt(i, 12)), { duration: 3400, delay: 250 + i * 90, easing: 'cubic-bezier(.45,0,.3,1)', fill: 'backwards' });
+  }
+}
+
+
+// One page, several clicks. says[i] = what to say on click i; build(i) = what is on stage after click i.
+const page = ({ id, chapter, cut, note, says, build }) => says.map((say, i) => ({
+  id: i ? `${id}-${i + 1}` : id, chapter, note, say, cut: cut && i === 0,
+  pdfSkip: i < says.length - 1, page: id, step: i + 1, steps: says.length, ...build(i) }));
+// Numbered list on the left: items appear click by click, the current one is highlighted.
+const steps = (list, cur, top = 430) => list.slice(0, cur + 1).map((t, i) => ({ k: `st${i}`, cls: i === cur ? 'now' : '', at: `left:140px;top:${top + i * 88}px;width:600px`, html: `<div class="stp"><i>${i + 1}</i>${t}</div>`, d: cur === 0 ? 250 : 0 }));
+const tag = (k, t, x, y) => ({ k, at: `left:${x}px;top:${y}px;width:400px`, html: `<div style="text-align:center"><span class="tagc">${t}</span></div>`, d: 500 });
+const cap = (k, t, x, y, w = 580) => ({ k, at: `left:${x - w / 2}px;top:${y}px;width:${w}px`, html: `<div class="foot">${t}</div>`, d: 100 });
+const PEOPLE = '<span style="color:var(--accent);font-weight:900">●</span> 4 位付費報名，每人 450 元';
+const PEOPLE2 = '<span style="color:#2F7FC1;font-weight:900">●</span> 2 位免費體驗，換社群分享';
+const beats = [
+  // ===== 01 認識 WanderQuest =====
+  { id: 'cover', chapter: CH[0],
+    say: '老師、同學好，我們是第七組 WanderQuest，在貓空做雙語實境解謎。右邊可以掃到我們的遊戲和 IG。',
+    
+    cast: { misty: { s: 1.04 }, logo: { x: 235, y: 170 }, qrGame: { x: 1420, y: 470, d: 400 }, qrIg: { x: 1700, y: 470, d: 500 } },
+    text: [
+      { k: 'title', at: 'left:140px;top:300px;width:1100px', html: `<div class="title" data-expected-lines="1">WanderQuest</div><div class="sub" style="margin-top:26px" data-expected-lines="1">貓空雙語實境解謎</div>` },
+      { k: 'q1', at: 'left:1290px;top:605px;width:260px', html: '<div class="qrl light">玩遊戲</div>', d: 400 },
+      { k: 'q2', at: 'left:1550px;top:605px;width:300px', html: '<div class="qrl light">Instagram<small>@wanderquest_taiwan</small></div>', d: 500 },
+      { k: 'names', at: 'left:140px;top:860px;width:1600px', html: `<div class="names">期末 Demo ｜ 哲學四 倪靖茹、國貿二 楊恆慈、財政二 黃蕾蓁、外交二 陳晴妏、企管三 余昀靜、民族四 林奕辰</div>`, d: 300 },
+    ] },
+  ...page({ id: 'needs', chapter: CH[0],
+    
+    says: ['我們看到兩邊的需求。外籍青年來貓空，多半只看到纜車，因為英文資訊少又分散，也缺少走進去的理由。',
+      '在地老店這邊，店主不熟外語，很難和國際客人深入互動，茶文化和在地故事也就很少被認識。',
+      'WanderQuest 用雙語任務，讓玩家走進店裡，也把國際客人帶到老店。'],
+    build: (i) => ({ cast: { pickers: { s: 1.02 } },
+      text: [chap(CH[0], true), head('h', ['外籍青年和在地老店，', '其實互相需要'], 150, true, 1500),
+        { k: 'l', at: 'left:140px;top:400px;width:800px', html: '<div class="side"><h3>外籍青年</h3><ul><li>景點介紹多半是中文，英文資訊少</li><li>資訊分散，不知道從哪裡開始</li><li>搭完纜車就下山，缺少走進去的理由</li></ul></div>', d: 200 },
+        i >= 1 && { k: 'r', at: 'left:980px;top:400px;width:800px', html: '<div class="side"><h3>在地老店</h3><ul><li>店主不熟外語，難和國際客人互動</li><li>茶文化和在地故事，很少被認識</li><li>地方觀光需要新的客人和話題</li></ul></div>' },
+        i >= 2 && { k: 'gl', at: 'left:140px;top:810px;width:800px', html: '<div class="gain">用雙語任務，走進山上的店</div>' },
+        i >= 2 && { k: 'gr', at: 'left:980px;top:810px;width:800px', html: '<div class="gain">不用流利英文，也能接待國際客人</div>', d: 120 }] }) }),
+  ...page({ id: 'route', chapter: CH[0], cut: true,
+    
+    says: ['我們的路線沿著樟樹步道，從貓空站走到晨曦茶坊，一共 13 站。', '紅點是 10 道解謎關卡，三個彩色的是合作店家：山上豆花、蘭姐草仔粿和晨曦茶坊。'],
+    build: (i) => ({ cast: { map: { ...MAP_BIG } }, groups: { node: i ? legend : plain },
+      text: [chap(CH[0]), head('h', ['13 站 =', '10 道關 + 3 家店'], 150, false, 640),
+        body('b', '樟樹步道約 1.3–1.5 公里<br>走完約 3 小時', 420, false, 560),
+        i >= 1 && body('b2', '<span style="color:var(--warn);font-weight:900">●</span> 解謎關卡 ×10<br><span style="color:#C9853A;font-weight:900">◯</span> 合作店家 ×3', 560, false, 560, 0)] }) }),
+  { id: 'values', chapter: CH[0],
+    
+    say: '我們想給玩家四件事：解謎、文化、互動，還有自主。跟著手機就能走，我們希望之後外籍學生不用人帶，也能自己上山。',
+    text: [chap(CH[0]), head('h', ['四個核心價值'], 150, false, 1200),
+      ...[['解謎', '10 道關卡，線索在現場', 'im-jig', 'background-position:50% 18%;background-size:133%'], ['文化', '炭窯、古厝和茶的故事', 'im-house', 'background-position:50% 50%'], ['互動', '老闆娘親自教泡茶', 'im-tea', 'background-position:50% 50%'], ['自主', '跟著手機，自己就能走', 'im-trail', 'background-position:60% 50%']]
+        .map(([a, b, c, st], j) => ({ k: `v${j}`, at: `left:${140 + j * 418}px;top:310px;width:390px`, html: `<div class="valc"><i class="${c}" style="${st}"></i><b>${a}</b><small>${b}</small></div>`, d: 100 + j * 120 }))] },
+  ...page({ id: 'opening', chapter: CH[0], cut: true,
+    
+    says: ['這是遊戲的故事。老茶行師父的焙茶筆記暈開了，字都看不清楚。', '蘑菇阿莫想找回筆記，可是他的手會穿過去，什麼都拿不起來。', '所以他請玩家當他的手，一起上山把筆記找回來。有了這個任務，玩家就有理由一站一站走下去。'],
+    build: (i) => ({ cast: { phone: { ...PHONE }, sOpen: { cls: 'in', d: i ? 0 : 300 } },
+      groups: { wc: (j) => ({ ...onStage(MAP_SIDE, WALL[j][1]), s: 0.06, o: 0 }) },
+      text: [chap(CH[0]), head('h', ['遊戲故事：', '幫阿莫找回筆記'], 150, false, 680), ...steps(['師父的焙茶筆記暈開了', '阿莫碰不到任何東西', '玩家當他的手，上山找回'], i),
+        i === 2 && call('c', '為什麼要有故事？<small>把 13 站串成一趟任務，<br>玩家有理由走到下一站。</small>', 420, 100)] }) }),
+  { id: 'wall', chapter: CH[0],
+    say: '10 道關每一道都不一樣：拼圖、守火、引水、翻牌、音律、製茶排序，還有和 101 借位合照。線索都在現場。',
+    
+    cast: { phone: { ...wallAt(1), s: 0.505, o: 0 }, qKiln: { cls: 'in k0' } },
+    groups: { wc: (i) => ({ ...wallAt(i), d: i * 30 }) },
+    text: [chap(CH[0]), head('h', ['10 道關，', '玩法都不同'], 150, false, 560), body('b', '線索都在現場。', 420, false, 520)] },
+
+  // ===== 02 12/6 當天 =====
+  { id: 'scene', chapter: CH[1], cut: true,
+    say: '現在帶大家回到 12 月 6 號，下午一點，貓空站。這就是那天的我們，準備走進樟樹步道。',
+    
+    cast: { dayWalk: { s: 1.02 } },
+    text: [chap(CH[1], true), head('h', ['12 月 6 日，', '下午一點'], 150, true, 900), body('b', '貓空站集合，出發。', 420, true, 700)] },
+  ...page({ id: 'people', chapter: CH[1],
+    
+    says: ['那天有 6 位玩家。4 位付費報名，每人 450 元；', '另外 2 位免費體驗，條件是在社群上分享。'],
+    build: (i) => ({ cast: { map: { ...MAP_BIG }, amoS: { ...amoAt(0), d: i ? 0 : 100 } },
+      groups: { node: legend, pl: (j) => ({ ...plAt(j, 0), cls: plCls(j), o: PAID[j] || i ? 1 : 0, d: i ? 0 : 200 + j * 80 }) },
+      text: [chap(CH[1]), head('h', ['6 位玩家', '從貓空站出發'], 150), body('b', PEOPLE, 420, false, 640), i >= 1 && body('b2', PEOPLE2, 480, false, 640, 0)] }) }),
+  ...page({ id: 'kiln', chapter: CH[1],
+    
+    says: ['第 2 站是相思炭窯。玩家先在遊戲裡遇到燒炭師傅，', '抬頭就看到真的炭窯，這是當天的照片。', '旁邊的解說牌上有一句台語俗諺，就是線索。', '最後玩守火：火太小燒不透，太旺會燒成灰。'],
+    build: (i) => ({ cast: { phone: { ...PHONE }, qKiln: { cls: `in k${i}` }, ...(i >= 1 ? { pKiln: { x: 1590, y: 500 } } : {}) },
+      text: [chap(CH[1]), head('h', ['相思炭窯：', '老手藝變關卡'], 150, false, 640), ...steps(['遇見燒炭師傅', '看見真實的炭窯', '讀解說牌的台語俗諺', '守火兩階段：6 秒 + 7 秒'], i),
+        i >= 1 && cap('cp', '12/6 相思炭窯現場', 1595, 715), i >= 2 && cap('cp2', '後方就是木炭窯解說牌', 1595, 757)] }) }),
+  ...page({ id: 'douhua', chapter: CH[1],
+    
+    says: ['第 3 站到山上豆花休息。遊戲直接用店家照片當場景，', '玩家出示兌換券，', '拿到豆花，再自己蓋章。大家就坐在這裡吃。'],
+    build: (i) => ({ cast: { phone: { ...PHONE }, qKiln: { cls: 'in k3' }, qDouhua: { cls: `in k${i}` }, ...(i === 2 ? { pDou: { x: 1590, y: 500 } } : {}) },
+      text: [chap(CH[1]), head('h', ['山上豆花：', '用兌換券進店'], 150, false, 640), ...steps(['店家照片當場景', '出示兌換券', '拿到豆花，自己蓋章'], i), i === 2 && cap('cp', '12/6 山上豆花', 1595, 715)] }) }),
+  ...page({ id: 'temple', chapter: CH[1],
+    
+    says: ['第 11 站到樟山寺，遇到看夜景的年輕人，', '他帶玩家看臺北盆地。右邊是我們當天看到的景色。', '任務是和遠方的 101 借位合照。'],
+    build: (i) => ({ cast: { phone: { ...PHONE }, qDouhua: { cls: 'in k2' }, qTemple: { cls: `in k${i}` }, ...(i >= 1 ? { pView: { x: 1590, y: 500 } } : {}) },
+      text: [chap(CH[1]), head('h', ['樟山寺：', '和 101 借位合照'], 150, false, 640), ...steps(['遇見看夜景的年輕人', '從寺前看臺北盆地', '拍一張借位合照'], i), i >= 1 && cap('cp', '12/6 看出去的臺北盆地', 1595, 715)] }) }),
+  ...page({ id: 'chenxi', chapter: CH[1],
+    says: ['終點是晨曦茶坊。玩家先在遊戲裡排出泡茶的六個步驟，', '再坐下來，看老闆娘親自泡一壺鐵觀音。'],
+    
+    build: (i) => ({ cast: { phone: { ...PHONE }, qTemple: { cls: 'in k2' }, qChenxi: { cls: 'in k1' }, ...(i === 1 ? { pTea: { x: 1590, y: 500 } } : {}) },
+      text: [chap(CH[1]), head('h', ['晨曦茶坊：', '在終點學泡茶'], 150, false, 640), ...steps(['排出泡茶六步驟', '在店裡真的泡一壺'], i), i === 1 && cap('cp', '12/6 晨曦茶坊', 1595, 715)] }) }),
+  { id: 'walk', chapter: CH[1],
+    say: '最後，6 個人全部走完 13 站。整趟大約 3 小時，沒有人用到提示。',
+    cast: { map: { ...MAP_BIG, cls: 'lit' }, amoS: { ...amoAt(12), vars: { '--bd-move': '0s' } } },
+    groups: { node: (k) => node(k, isShop(k) ? 'shop on' : 'on', { d: 300 + k * 230 }), pl: (i) => ({ ...plAt(i, 12), cls: plCls(i), vars: { '--bd-move': '0s' } }) },
+    enter: walk,
+    text: [chap(CH[1]), { k: 'stat', at: 'left:140px;top:170px;width:700px', html: `<div class="num">${count(100)}%</div><div class="unit">6 位玩家全部走完 13 站</div>`, d: 200 },
+      body('b', '<span style="color:var(--accent);font-weight:900">●</span> 付費玩家 4 位<br><span style="color:#2F7FC1;font-weight:900">●</span> 免費體驗 2 位', 520, false, 560, 500),
+      body('b3', '整趟約 3 小時，提示使用 <em>0 次</em>', 680, false, 640, 600),
+      { k: 'who', at: 'left:1690px;top:290px;width:210px', html: '<div class="foot">6 位玩家<br>抵達終點</div>', d: 3400 }] },
+
+  // ===== 03 遇到的問題 =====
+  ...page({ id: 'lupine', chapter: CH[2], cut: true,
+    
+    says: ['當天也遇到一個問題，在第 6 站魯冰花。魯冰花是步道旁的花，這一關要把花和月份配對：牌翻開 4 秒，只有 3 次機會。', '問卷和訪談都有人說這關會卡住，記牌的時間太短。', '這是我們團隊自己的判斷失誤：原本覺得太簡單，調難的時候，把說明也縮短了。', '下一版，花卡會多停幾秒，說明寫完整，也加上提示。'],
+    build: (i) => ({ cast: { phone: { x: 1600, y: 560 }, sLupA: { cls: 'in' } },
+      text: [chap(CH[2]), head('h', ['魯冰花翻牌關卡，', '玩家卡住了'], 150, false, 1100),
+        ...[['這一關', '把花和開花月份配對', '魯冰花是步道旁的花。牌翻開 4 秒，只有 3 次機會。'], ['玩家說', '記牌的時間太短', '「讓觀眾看更長時間一些」（問卷）'], ['原因', '我們調難時，說明縮得太短', '團隊原本覺得這關太簡單'], ['下一版', '花卡多停幾秒', '說明寫完整，並加上提示']]
+          .slice(0, i + 1).map(([a, b, c], j) => ({ k: `r${j}`, at: `left:140px;top:${390 + j * 150}px;width:1120px`, html: `<div class="row"><b>${a}</b><span>${b}<small>${c}</small></span></div>`, d: i ? 0 : 200 }))] }) }),
+
+  // ===== 04 驗證假設 =====
+  ...page({ id: 'kpi', chapter: CH[3], cut: true,
+    
+    says: ['期中我們設了 5 個目標，先看這 3 個，全部達標：滿意度 4.8 分；國際生佔 67%；收入也大於店家費用。',
+      '另外 2 個，我們在期中後調整過。因為一趟要 3 小時，店家一次能接待的人數也有限，所以改成小團、3 家店。',
+      '調整後，店家達標；付費報名 4 人，離目標還差 1 人。加上 2 位免費體驗，當天一共 6 位玩家。'],
+    build: (i) => ({ text: [chap(CH[3]), head('h', i < 2 ? ['對照期中的 5 個目標'] : ['5 個目標，4 個達標'], 150, false, 1640),
+      ...[['滿意度', '4.8<s> / 5</s>', '目標：4 分以上<br>5 份問卷平均', '', '✓ 達標'], ['國際生比例', '67<s>%</s>', '目標：一半以上<br>4 位國際生', '', '✓ 達標'], ['收支', '+120<s> 元</s>', '目標：收入大於成本<br>還沒算帶隊人力', '', '✓ 達標'], ['合作店家', '3<s> 家</s>', '期中目標：5 家<br>調整後：3 家', '', '✓ 調整後達標'], ['付費報名', '4<s> 人</s>', '期中目標：10 人<br>調整後：5–7 人', ' near', '接近，還差 1 人']]
+        .map(([a, v, g, c, t], j) => (j < 3 || i >= 2) && { k: `k${j}`, at: `left:${140 + j * 332}px;top:300px;width:312px`, html: `<div class="kc${c}"><u>${t}</u><b>${a}</b><strong>${v}</strong><small>${g}</small></div>`, d: i ? (j - 3) * 120 : 150 + j * 120 }),
+      i >= 1 && { k: 'why', at: 'left:140px;top:765px;width:1640px', html: '<div class="gain" style="font-size:34px">期中後為什麼調整？<span style="font-weight:500">一趟約 3 小時，店家一次能接待的人數有限，所以改成小團、3 家店</span></div>' }] }) }),
+  ...page({ id: 'shops', chapter: CH[3],
+    
+    says: ['店家的部分，我們聯繫了 9 家，3 家同意拜訪，這 3 家最後全部合作，拜訪後的合作率是 100%。山上豆花生意很好，我們先排隊點好再送給玩家；',
+      '草仔粿老闆想讓更多人認識，還提議之後一起辦採茶行程；', '晨曦的老闆娘本身就做貓空導覽。'],
+    build: (i) => ({ cast: { phD: { x: 480, y: 610, w: 315, h: 420, r: -2 }, ...(i >= 1 ? { phG: { x: 960, y: 610, w: 315, h: 420 } } : {}), ...(i >= 2 ? { phC: { x: 1440, y: 610, w: 315, h: 420, r: 2 } } : {}) },
+      text: [chap(CH[3]), head('h', ['實地拜訪的店家，100% 合作'], 150, false, 1640), body('b', '聯繫 9 家 → 3 家同意拜訪 → <em>3 家全部合作</em>', 275, false, 1500),
+        ...[['山上豆花', '生意好，先排隊點好', 480], ['蘭姐草仔粿', '想一起辦採茶行程', 960], ['晨曦茶坊', '老闆娘是貓空導覽員', 1440]]
+          .slice(0, i + 1).map(([a, b, x], j) => ({ k: `s${j}`, at: `left:${x - 200}px;top:850px;width:400px`, html: `<div class="lbl"><b style="font-size:40px">${a}</b>${b}</div>`, d: i ? 0 : 200 }))] }) }),
+  ...page({ id: 'culture', chapter: CH[3],
+    
+    says: ['體驗的部分，最讓我們意外的是這個：填問卷的 5 位以前都來過貓空，但這三題全部給滿分。', '有人寫：沿途對景點有疑惑，很快就在遊戲裡得到解答。'],
+    build: (i) => ({ cast: i ? { ph1: { x: 1590, y: 830, w: 262, h: 350, r: 3 } } : {},
+      text: [chap(CH[3]), head('h', ['來過貓空的人，', '這次重新認識它'], 150, false, 1300),
+        ...['比自己走更有吸引力', '注意到平常忽略的細節', '對地方的印象更深'].map((a, j) => ({ k: `v${j}`, at: `left:${140 + j * 550}px;top:380px;width:500px`, html: `<div class="col"><div class="num" style="font-size:110px">5.0</div><span>${a}</span></div>`, d: i ? 0 : 200 + j * 150 })),
+        i >= 1 && { k: 'q', at: 'left:140px;top:720px;width:1180px', html: '<div class="quote" style="font-size:40px">「沿途中對景點產生的疑惑，很快就在游戲裡得到了解答。」<small>玩家問卷・共 5 份，滿分 5 分</small></div>' }] }) }),
+  ...page({ id: 'promo', chapter: CH[3],
+    
+    says: ['其中一位免費體驗的玩家，在 Threads 有一萬位粉絲。她的分享拿到 868 個讚、77 次分享。', '我們的 IG 追蹤從 70 人增加到 110 人，成長 57%。'],
+    build: (i) => ({ cast: { ph4: { x: 1500, y: 580, w: 420, h: 560, r: 2, d: i ? 0 : 200 } },
+      text: [chap(CH[3]), head('h', ['一篇分享，', '868 個讚'], 150, false, 900),
+        { k: 'q', at: 'left:140px;top:420px;width:1000px', html: `<div class="quote">「第三次來貓空才真正了解這裡」<small>免費體驗玩家・Threads 貼文・77 次分享</small></div>`, d: 250 },
+        i >= 1 && { k: 'ig', at: 'left:140px;top:660px;width:560px', html: `<div class="body">IG 追蹤人數</div><div class="big" style="font-size:96px;margin-top:10px">70 → ${count(110, { from: 70 })}</div>` },
+        i >= 1 && { k: 'gr', at: 'left:720px;top:660px;width:460px', html: '<div class="body">成長</div><div class="big" style="font-size:96px;margin-top:10px"><em>+57%</em></div>', d: 300 }] }) }),
+
+  // ===== 05 數據與財務 =====
+  ...page({ id: 'price', chapter: CH[4], cut: true,
+    
+    says: ['接著看價格。這次票價 450 元，玩 3 小時，包含三家店的點心和茶。玩家給「值不值得」打 4.4 分。', '但問到下次最高願意付多少，5 個人裡有 3 個人不到 400 元。所以大家覺得值得，不代表下次會付一樣的錢，定價還要再驗證。'],
+    build: (i) => ({ cast: i ? {} : { phD: { x: 980, y: 580, w: 300, h: 400, r: -2 }, phG: { x: 1310, y: 580, w: 300, h: 400, d: 120 }, phC: { x: 1640, y: 580, w: 300, h: 400, r: 2, d: 240 } },
+      text: [chap(CH[4]), head('h', ['450 元，', '玩 3 小時'], 150, false, 640), body('b', '含三家店的點心和茶<br>玩家覺得值得：<em>4.4 / 5</em>', 420, false, 600),
+        ...(i ? [{ k: 'pt', at: 'left:830px;top:240px;width:960px', html: '<div class="call">下次最高願意付多少？<small>一個人像代表一位填問卷的玩家</small></div>' },
+          ...[['不到 300 元', 2, ''], ['300–399 元', 1, ''], ['400–499 元', 2, '← 這次票價 450 元'], ['500 元以上', 0, '沒有人']].map(([a, n, t], j) => ({ k: `p${j}`, at: `left:830px;top:${400 + j * 95}px;width:960px`, html: `<div class="pr${j === 2 ? ' ok' : ''}"><span>${a}</span><span class="who">${'<i></i>'.repeat(n)}</span><em>${t}</em></div>`, d: 100 + j * 100 })),
+          body('b2', '<em>5 人裡有 3 人</em>，<br>最高只願付不到 400 元', 600, false, 620, 400)] : [])] }) }),
+  ...page({ id: 'unit', chapter: CH[4],
+    
+    says: ['一張 450 元的票，錢花在哪裡？', '草仔粿 90 元、豆花 60 元、茶 130 元，每人的店家費用一共 280 元。', '剩下 170 元，就是每位玩家的貢獻，要用來付帶隊人力和其他固定費用。', '12/6 只有 4 位付費，但有 6 個人的餐點，所以整場只剩 120 元。'],
+    build: (i) => { const v = [90, 60, 130, 170]; const K = 1640 / 450; const L = v.map((_, j) => 140 + v.slice(0, j).reduce((a, b) => a + b, 0) * K); return {
+      groups: { cost: (j) => ({ x: L[j] + v[j] * K / 2, y: 505, w: v[j] * K + 1, h: 150, cls: i >= 1 && j < 3 ? `c${j}` : i >= 2 && j === 3 ? 'hot' : 'left' }) },
+      text: [chap(CH[4]), head('h', ['一張 450 元的票，', '最後剩下多少？'], 150, false, 1200),
+        { k: 'tk', at: 'left:140px;top:365px;width:700px', html: '<div class="lbl" style="text-align:left">票價 450 元</div>', d: 150 },
+        ...[['草仔粿', 90, '2 個'], ['豆花', 60, '1 碗'], ['茶', 130, '茶資 80＋茶葉 50']].map(([a, n, c], j) => i >= 1 && { k: `c${j}`, at: `left:${L[j]}px;top:600px;width:${v[j] * K}px`, html: `<div class="lbl"><b>${n}</b>${a}<small>${c}</small></div>`, d: j * 120 }),
+        i >= 2 && { k: 'c3', at: `left:${L[3]}px;top:600px;width:${v[3] * K}px`, html: '<div class="lbl o"><b>170</b>每人貢獻<small>用來付人力和固定費用</small></div>' },
+        i >= 3 && { k: 'act', at: 'left:140px;top:850px;width:1640px', html: '<div class="call">12/6 整場：收入 1,800 − 店家費用 1,680 ＝ <em>剩 120 元</em><small>4 位付費，但準備了 6 人份餐點；還沒算帶隊人力</small></div>' }] }; } }),
+  ...page({ id: 'plan', chapter: CH[4],
+    
+    says: ['那每個月要多少人，才不會虧錢？財務預測假設每人可以剩 290 元，每月固定費用 6 萬 5，除下來是 225 人。', '但照 12/6 的實際成本，每人只剩 170 元，要 383 人才打平。', '所以接下來有兩個方向：每場多收幾個人來分攤茶葉費，還有和店家談團體價。'],
+    build: (i) => ({ text: [chap(CH[4]), head('h', ['每個月要多少人，', '才不會虧錢？'], 150, false, 1300),
+      { k: 'e1', at: 'left:140px;top:400px;width:1640px', html: '<div class="eqh">財務預測：每人成本 160 元</div><div class="eq">固定費 65,000 <small>元/月</small> ÷ 每人剩 290 <small>元</small> ＝ <em>225 人</em></div>', d: 200 },
+      i >= 1 && { k: 'e2', at: 'left:140px;top:595px;width:1640px', html: '<div class="eqh">照 12/6 實際：每人成本 280 元</div><div class="eq">固定費 65,000 <small>元/月</small> ÷ 每人剩 170 <small>元</small> ＝ <em>383 人</em></div>' },
+      i >= 2 && { k: 'e3', at: 'left:140px;top:810px;width:1640px', html: '<div class="gain">要把每人成本降下來：每場多收幾人分攤茶葉費、和店家談團體價</div>' }] }) }),
+
+  // ===== 06 未來展望 =====
+  ...page({ id: 'future', chapter: CH[5], cut: true,
+    
+    says: ['未來我們分三步。第一步，先把貓空做好：改好魯冰花關卡，也把店家互動放進關卡。', '第二步，再跑 3 場，讓付費報名達到 5 到 7 人，也找更多外籍生測試英文版。', '第三步是拓點。受訪的玩家提過阿里山、眠月線和臺東熱氣球，我們會先看交通、地方文化、合作店家和成本。'],
+    build: (i) => ({ cast: { amo: { x: [390, 960, 1530][i], y: 850, s: 0.72 } },
+      text: [chap(CH[5]), head('h', ['未來展望：從貓空走出去'], 150, false, 1640),
+        ...[['第一步', '把貓空做好', '魯冰花關卡多停幾秒<br>店家互動放進關卡'], ['第二步', '再跑 3 場', '付費報名達到 5–7 人<br>找更多外籍生測試英文版'], ['第三步', '拓點到其他地方', '玩家提過：阿里山、眠月線、<br>臺東熱氣球<br>先看交通、文化、店家和成本']]
+          .slice(0, i + 1).map(([a, b, c], j) => ({ k: `f${j}`, at: `left:${140 + j * 570}px;top:330px;width:510px`, html: `<div class="col"><b>${a}</b><span style="font-size:50px">${b}</span><small style="font-size:31px;margin-top:18px">${c}</small></div>`, d: i ? 0 : 200 }))] }) }),
+  { id: 'close', chapter: CH[5],
+    say: '我們想讓國際學生真正走進貓空，也把客人帶進山上的小店。歡迎掃 QR code，跟著阿莫走一趟。謝謝大家。',
+    cast: { map: { ...MAP_BIG, cls: 'lit' }, qrGame: { x: 255, y: 730, d: 300 }, qrIg: { x: 545, y: 730, d: 400 } },
+    groups: { node: lit },
+    text: [chap(CH[5]), head('h', ['下一場，', '跟著阿莫走一趟'], 150), body('b', '讓國際學生走進貓空，<br>也把客人帶進山上的小店。', 420, false, 700),
+      { k: 'q1', at: 'left:125px;top:860px;width:260px', html: '<div class="qrl">玩遊戲</div>', d: 300 }, { k: 'q2', at: 'left:395px;top:860px;width:300px', html: '<div class="qrl">Instagram<small>@wanderquest_taiwan</small></div>', d: 400 }] },
+];
+
+Beatdeck.stage({
+  meta: {
+    title: 'WanderQuest 期末 Demo', lang: 'zh-Hant', speechRate: 3.6, targetMinutes: 6,
+    spine: {
+promise: '國際學生用手機解謎走完貓空 13 站，也把客人帶進山上的店。',
+      protagonist: '貓空 13 站的地圖', shape: 'situation → complication → resolution',
+      from: '在貓空做解謎遊戲的點子。', to: '體驗成立了；人數、店家數和成本是下一輪要解決的。',
+      sections: [
+        { chapter: CH[0], claim: '外籍青年和在地老店都有需求，WanderQuest 用一條解謎路線把兩邊接起來。', why: 'starts where they are' },
+        { chapter: CH[1], claim: '12/6 有 6 位玩家，全部走完 13 站。', why: 'so' },
+        { chapter: CH[2], claim: '魯冰花關卡的記牌時間太短。', why: 'but' },
+        { chapter: CH[3], claim: '5 個目標 4 個達標；期中後改成小團、3 家店，付費還差 1 人。', why: 'so' },
+        { chapter: CH[4], claim: '每張票剩 170 元，照現在的成本每月要 383 人才打平。', why: 'because' },
+        { chapter: CH[5], claim: '先改好貓空，再跑 3 場，之後拓點。', why: 'so' },
+      ],
+    },
+  },
+  beats,
+});
+</script>
+<script src="deck-controls.js"></script>
+</body>
+</html>
